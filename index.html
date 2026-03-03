@@ -1,0 +1,583 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Volume2, VolumeX, Play, X, Award, Info, Timer, Trophy } from 'lucide-react';
+
+// --- BỘ CÂU HỎI HÓA HỌC 12 - KNTT ---
+const QUESTIONS = [
+  {
+    id: 1,
+    question: "Vị trí của các kim loại kiềm trong bảng tuần hoàn các nguyên tố hóa học là:",
+    options: ["Nhóm IA", "Nhóm IIA", "Nhóm IIIA", "Nhóm VIIA"],
+    correctAnswer: 0
+  },
+  {
+    id: 2,
+    question: "Đặc điểm cấu hình electron lớp ngoài cùng của nguyên tử kim loại kiềm là:",
+    options: ["ns²", "ns²np¹", "ns¹", "ns²np⁵"],
+    correctAnswer: 2
+  },
+  {
+    id: 3,
+    question: "Tính chất hóa học cơ bản và đặc trưng nhất của kim loại kiềm là:",
+    options: ["Tính oxi hóa mạnh", "Tính khử mạnh", "Tính lưỡng tính", "Tính khử yếu"],
+    correctAnswer: 1
+  },
+  {
+    id: 4,
+    question: "Kim loại kiềm rất dễ bị oxi hóa bởi oxi trong không khí và phản ứng mãnh liệt với nước. Để bảo quản, người ta thường:",
+    options: ["Ngâm trong nước", "Bọc trong giấy bạc", "Ngâm chìm trong dầu hỏa", "Để trong lọ thủy tinh đậy kín"],
+    correctAnswer: 2
+  },
+  {
+    id: 5,
+    question: "Khi cho một mẩu nhỏ Natri (Na) vào cốc nước có nhỏ sẵn vài giọt phenolphthalein, hiện tượng quan sát được là:",
+    options: [
+      "Na chìm xuống, sủi bọt khí, dung dịch không màu.",
+      "Na nổi, nóng chảy thành giọt tròn, sủi bọt khí, dung dịch hóa hồng.",
+      "Na phản ứng tạo kết tủa trắng, dung dịch hóa hồng.",
+      "Không có hiện tượng gì xảy ra."
+    ],
+    correctAnswer: 1
+  },
+  {
+    id: 6,
+    question: "Phương pháp chủ yếu để điều chế kim loại kiềm trong công nghiệp hiện nay là:",
+    options: ["Thủy luyện", "Nhiệt luyện", "Điện phân dung dịch", "Điện phân nóng chảy muối halogenua"],
+    correctAnswer: 3
+  },
+  {
+    id: 7,
+    question: "Màu ngọn lửa đặc trưng khi đốt cháy các hợp chất của Natri (Na) và Kali (K) lần lượt là:",
+    options: ["Vàng và Tím", "Đỏ tía và Vàng", "Tím và Xanh lục", "Vàng và Đỏ tía"],
+    correctAnswer: 0
+  },
+  {
+    id: 8,
+    question: "Kim loại kiềm có nhiệt độ nóng chảy thấp và rất mềm (có thể cắt bằng dao) là do nguyên nhân nào sau đây?",
+    options: [
+      "Khối lượng riêng của chúng rất nhỏ.",
+      "Lực liên kết kim loại yếu và mạng tinh thể kém đặc khít.",
+      "Bán kính nguyên tử của chúng nhỏ nhất trong chu kì.",
+      "Chúng có tính khử rất mạnh."
+    ],
+    correctAnswer: 1
+  },
+  {
+    id: 9,
+    question: "Ứng dụng nào sau đây KHÔNG PHẢI của kim loại kiềm hoặc hợp kim của nó?",
+    options: [
+      "Dùng làm chất trao đổi nhiệt trong lò phản ứng hạt nhân.",
+      "Chế tạo tế bào quang điện (Cs, Rb).",
+      "Chế tạo vật liệu siêu cứng, chịu ma sát tốt.",
+      "Chế tạo hợp kim có nhiệt độ nóng chảy thấp dùng trong thiết bị báo cháy."
+    ],
+    correctAnswer: 2
+  },
+  {
+    id: 10,
+    question: "Khi cho một mẩu nhỏ kim loại Natri (Na) vào dung dịch đồng(II) sunfat (CuSO₄), hiện tượng quan sát được là:",
+    options: [
+      "Na tan dần, sủi bọt khí và có kết tủa màu xanh lam xuất hiện.",
+      "Na tan dần và có lớp kim loại màu đỏ bám vào mẩu Na.",
+      "Không có hiện tượng sủi bọt khí, chỉ có kết tủa xanh lam.",
+      "Na bùng cháy kèm theo tiếng nổ, không sinh ra kết tủa."
+    ],
+    correctAnswer: 0
+  }
+];
+
+// --- HỆ THỐNG HIỆU ỨNG PHÁO HOA BẰNG CANVAS ---
+class Particle {
+  constructor(x, y, color) {
+    this.x = x;
+    this.y = y;
+    this.color = color;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 12 + 2; // Tăng tốc độ bay của hạt để pháo hoa nổ to hơn
+    this.vx = Math.cos(angle) * speed;
+    this.vy = Math.sin(angle) * speed;
+    this.friction = 0.96;
+    this.gravity = 0.15;
+    this.alpha = 1;
+    this.decay = Math.random() * 0.015 + 0.015;
+  }
+  update() {
+    this.vx *= this.friction;
+    this.vy *= this.friction;
+    this.vy += this.gravity;
+    this.x += this.vx;
+    this.y += this.vy;
+    this.alpha -= this.decay;
+  }
+  draw(ctx) {
+    ctx.save();
+    ctx.globalAlpha = this.alpha;
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = this.color;
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+export default function App() {
+  const [gameState, setGameState] = useState('start'); // 'start', 'playing', 'end'
+  const [unlockedPieces, setUnlockedPieces] = useState([]);
+  const [activeQuestionId, setActiveQuestionId] = useState(null);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [isWrongState, setIsWrongState] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+
+  // Tính năng mới: Điểm số và Thời gian đếm ngược
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(15);
+
+  // Canvas Ref
+  const canvasRef = useRef(null);
+  const particlesRef = useRef([]);
+  const animationRef = useRef(null);
+
+  // --- HỆ THỐNG ÂM THANH BẰNG WEB AUDIO API (Đảm bảo 100% không bị trình duyệt chặn) ---
+  const playSound = useCallback((type) => {
+    if (isMuted) return;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      if (type === 'correct') {
+        // Âm thanh báo đúng (Ting ting)
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // Nốt C5
+        osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.2); // C6
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } else if (type === 'wrong') {
+        // Âm thanh báo sai (Bíp)
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.4);
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.4);
+      } else if (type === 'firework') {
+        // Âm thanh pháo hoa (Tiếng xì nổ giả lập nhiễu trắng)
+        const bufferSize = ctx.sampleRate * 0.5;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1; 
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+        const noiseFilter = ctx.createBiquadFilter();
+        noiseFilter.type = 'lowpass';
+        noiseFilter.frequency.value = 1000;
+        
+        noise.connect(noiseFilter);
+        noiseFilter.connect(gain);
+        
+        gain.gain.setValueAtTime(0.5, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+        noise.start();
+      }
+    } catch (e) {
+      console.warn("Trình duyệt không hỗ trợ Web Audio API", e);
+    }
+  }, [isMuted]);
+
+  // Xử lý đếm ngược thời gian
+  useEffect(() => {
+    let timer;
+    if (activeQuestionId !== null && selectedAnswer === null && timeLeft > 0) {
+      timer = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
+    } else if (timeLeft === 0 && selectedAnswer === null) {
+      // Hết giờ coi như trả lời sai
+      playSound('wrong');
+      setIsWrongState(true);
+      setTimeout(() => {
+        setIsWrongState(false);
+        setActiveQuestionId(null);
+      }, 1500);
+    }
+    return () => clearInterval(timer);
+  }, [activeQuestionId, selectedAnswer, timeLeft, playSound]);
+
+  // Vòng lặp vẽ pháo hoa
+  const loopFireworks = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    
+    // Xóa hoàn toàn canvas ở mỗi khung hình để không che mất giao diện
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    particlesRef.current.forEach((particle, index) => {
+      if (particle.alpha <= 0) {
+        particlesRef.current.splice(index, 1);
+      } else {
+        particle.update();
+        particle.draw(ctx);
+      }
+    });
+
+    animationRef.current = requestAnimationFrame(loopFireworks);
+  }, []);
+
+  useEffect(() => {
+    if (canvasRef.current) {
+      canvasRef.current.width = window.innerWidth;
+      canvasRef.current.height = window.innerHeight;
+      loopFireworks();
+    }
+    const handleResize = () => {
+      if (canvasRef.current) {
+        canvasRef.current.width = window.innerWidth;
+        canvasRef.current.height = window.innerHeight;
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [loopFireworks]);
+
+  // Hàm bắn pháo hoa
+  const createExplosion = (x, y) => {
+    const colors = ['#ff0044', '#00ff44', '#0044ff', '#ffff00', '#ff00ff', '#00ffff'];
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    for (let i = 0; i < 100; i++) { // Tăng số lượng hạt lên 100
+      particlesRef.current.push(new Particle(x, y, color));
+    }
+  };
+
+  // Chuỗi pháo hoa tung tóe khi trả lời ĐÚNG
+  const triggerCorrectAnswerFireworks = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    createExplosion(w * 0.5, h * 0.5); playSound('firework'); // Nổ ở giữa
+    setTimeout(() => { createExplosion(w * 0.25, h * 0.3); playSound('firework'); }, 300); // Nổ góc trái trên
+    setTimeout(() => { createExplosion(w * 0.75, h * 0.4); playSound('firework'); }, 600); // Nổ góc phải
+  };
+
+  const triggerFireworksSequence = () => {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    setTimeout(() => { createExplosion(w * 0.3, h * 0.4); playSound('firework'); }, 0);
+    setTimeout(() => { createExplosion(w * 0.7, h * 0.3); playSound('firework'); }, 300);
+    setTimeout(() => { createExplosion(w * 0.5, h * 0.5); playSound('firework'); }, 600);
+    setTimeout(() => { createExplosion(w * 0.2, h * 0.6); playSound('firework'); }, 900);
+    setTimeout(() => { createExplosion(w * 0.8, h * 0.7); playSound('firework'); }, 1200);
+  };
+
+  const startGame = () => {
+    setGameState('playing');
+    setScore(0);
+    setUnlockedPieces([]);
+  };
+
+  const handlePieceClick = (index) => {
+    if (unlockedPieces.includes(index)) return;
+    setActiveQuestionId(index);
+    setSelectedAnswer(null);
+    setTimeLeft(15); // Khởi tạo 15 giây cho câu hỏi mới
+  };
+
+  const handleAnswerClick = (optionIndex) => {
+    if (selectedAnswer !== null) return;
+    
+    setSelectedAnswer(optionIndex);
+    const question = QUESTIONS[activeQuestionId];
+    
+    if (optionIndex === question.correctAnswer) {
+      // Đúng
+      playSound('correct');
+      setScore(prev => prev + 100 + (timeLeft * 10)); // 100đ cơ bản + 10đ cho mỗi giây còn dư
+      triggerCorrectAnswerFireworks();
+      
+      setTimeout(() => {
+        const newUnlocked = [...unlockedPieces, activeQuestionId];
+        setUnlockedPieces(newUnlocked);
+        setActiveQuestionId(null);
+        setSelectedAnswer(null);
+        
+        // Kiểm tra chiến thắng
+        if (newUnlocked.length === 10) {
+          setTimeout(() => {
+            setGameState('end');
+            triggerFireworksSequence();
+          }, 1000);
+        }
+      }, 1500); 
+    } else {
+      // Sai
+      playSound('wrong');
+      setIsWrongState(true);
+      setTimeout(() => {
+        setIsWrongState(false);
+        setSelectedAnswer(null);
+      }, 1000);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-white font-sans overflow-hidden relative select-none flex flex-col items-center">
+      {/* Canvas Pháo Hoa luôn nằm trên để tạo hiệu ứng */}
+      <canvas 
+        ref={canvasRef} 
+        className="fixed top-0 left-0 w-full h-full pointer-events-none z-[100]"
+      />
+
+      {/* Header Điều khiển */}
+      <div className="absolute top-4 right-4 z-40 flex gap-4">
+        <button 
+          onClick={() => setIsMuted(!isMuted)}
+          className="p-3 bg-white/10 hover:bg-white/20 rounded-full backdrop-blur-md transition-all border border-white/20"
+        >
+          {isMuted ? <VolumeX className="w-6 h-6 text-pink-400" /> : <Volume2 className="w-6 h-6 text-green-400" />}
+        </button>
+      </div>
+
+      {/* --- MÀN HÌNH CHỜ --- */}
+      {gameState === 'start' && (
+        <div className="flex-1 flex flex-col items-center justify-center w-full relative z-10 px-6">
+          <div className="absolute inset-0 bg-gradient-to-br from-indigo-900 via-purple-900 to-slate-900 -z-10" />
+          <div className="text-center bg-black/40 p-10 rounded-3xl border border-white/10 backdrop-blur-sm max-w-2xl w-full shadow-2xl">
+            <h1 className="text-5xl md:text-7xl font-extrabold mb-6 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-transparent bg-clip-text drop-shadow-lg leading-tight pb-2">
+              GIẢI MÁ BỨC TRANH
+            </h1>
+            <h2 className="text-2xl text-blue-200 mb-8 font-semibold">
+              Bài 18: Ôn tập Đơn chất nhóm IA
+            </h2>
+            <div className="text-lg text-gray-300 mb-10 space-y-3">
+              <p>Luật chơi:</p>
+              <ul className="list-disc text-left inline-block space-y-2">
+                <li>Bức tranh bí ẩn được che bởi 10 mảnh ghép.</li>
+                <li>Mỗi mảnh ghép tương ứng với 1 câu hỏi về kim loại kiềm.</li>
+                <li>Trả lời đúng để lật mở mảnh ghép. Bức tranh hé lộ ứng dụng quan trọng của Hợp chất nhóm IA.</li>
+              </ul>
+            </div>
+            <button 
+              onClick={startGame}
+              className="group relative px-10 py-5 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full font-bold text-xl hover:scale-105 transition-all duration-300 shadow-[0_0_40px_rgba(79,70,229,0.5)] border border-white/20 overflow-hidden flex items-center justify-center mx-auto"
+            >
+              <div className="absolute inset-0 bg-white/20 group-hover:translate-x-full transition-transform duration-500 -skew-x-12 -ml-8 w-1/3" />
+              <Play className="w-6 h-6 mr-3" />
+              Bắt đầu trò chơi
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --- MÀN HÌNH CHƠI --- */}
+      {gameState === 'playing' && (
+        <div className="flex-1 w-full flex flex-col items-center justify-center py-10 px-4 z-10 relative">
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900 via-slate-900 to-black -z-10" />
+          
+          <div className="mb-6 w-full max-w-2xl flex justify-between items-end">
+            <div className="flex items-center gap-3 bg-slate-800/80 px-5 py-2 rounded-2xl border-2 border-yellow-500/30 shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+              <Trophy className="w-8 h-8 text-yellow-400 drop-shadow-md" />
+              <div>
+                <div className="text-xs text-yellow-200/70 font-bold tracking-wider">ĐIỂM SỐ</div>
+                <div className="text-2xl font-black text-yellow-400 leading-none">{score}</div>
+              </div>
+            </div>
+
+            <div className="text-center flex flex-col items-center">
+              <h2 className="text-3xl font-bold text-yellow-400 tracking-wider uppercase mb-2">Giải Mã Bức Tranh</h2>
+              <p className="text-blue-200 bg-blue-900/40 px-6 py-2 rounded-full border border-blue-500/30">
+                Đã lật: <span className="font-bold text-white text-xl">{unlockedPieces.length}/10</span>
+              </p>
+            </div>
+
+            <div className="w-[120px]"></div> {/* Spacer cân bằng layout */}
+          </div>
+
+          {/* Grid Bức Tranh */}
+          <div className="relative w-full max-w-2xl aspect-[4/3] sm:aspect-video rounded-xl shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden border-4 border-slate-700 bg-slate-800 flex-shrink-0">
+            {/* Ảnh nền Bí Ẩn - Ảnh một lễ hội pháo hoa rực rỡ */}
+            <img 
+              src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200&auto=format&fit=crop" 
+              alt="Bức tranh bí ẩn" 
+              className="absolute inset-0 w-full h-full object-cover transition-all duration-1000"
+              style={{ filter: unlockedPieces.length < 10 ? 'blur(4px) brightness(0.6)' : 'none' }}
+            />
+            
+            {/* Lưới 10 mảnh ghép */}
+            <div className="absolute inset-0 grid grid-cols-5 grid-rows-2 gap-[1px] sm:gap-[2px] bg-black/50">
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((index) => {
+                const isUnlocked = unlockedPieces.includes(index);
+                return (
+                  <div 
+                    key={index}
+                    onClick={() => handlePieceClick(index)}
+                    className={`relative w-full h-full transition-all duration-700 ease-in-out cursor-pointer flex items-center justify-center
+                      ${isUnlocked ? 'opacity-0 pointer-events-none scale-95' : 'opacity-100 hover:scale-[0.98]'}
+                    `}
+                  >
+                    {!isUnlocked && (
+                      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 to-purple-800 border-2 border-white/20 shadow-inner flex items-center justify-center group">
+                        <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors duration-300" />
+                        <span className="text-5xl sm:text-7xl font-black text-white/50 group-hover:text-white group-hover:scale-110 transition-all drop-shadow-lg">
+                          {index + 1}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- MÀN HÌNH HOÀN THÀNH --- */}
+      {gameState === 'end' && (
+        <div className="flex-1 w-full flex flex-col items-center justify-center py-10 px-4 z-10 relative bg-black/80 backdrop-blur-sm">
+           <div className="max-w-4xl w-full flex flex-col items-center bg-slate-900 border-2 border-yellow-400 rounded-3xl overflow-hidden shadow-[0_0_100px_rgba(250,204,21,0.4)] animate-in zoom-in duration-700">
+              
+              <div className="w-full relative aspect-video">
+                <img 
+                  src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?q=80&w=1200&auto=format&fit=crop" 
+                  alt="Pháo hoa rực rỡ" 
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black via-black/80 to-transparent p-8 pt-20">
+                  <h2 className="text-4xl md:text-5xl font-black text-yellow-400 mb-3 drop-shadow-md flex items-center gap-3">
+                    <Award className="w-12 h-12 text-yellow-400" />
+                    XUẤT SẮC! MẢNH GHÉP ĐÃ ĐƯỢC GIẢI MÃ
+                  </h2>
+                  <p className="text-2xl text-white font-bold bg-black/50 inline-block px-4 py-2 rounded-lg border border-white/20 mt-2">
+                    Tổng điểm của bạn: <span className="text-yellow-400 text-3xl">{score}</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-8 md:p-10 text-lg text-gray-200 leading-relaxed w-full">
+                <div className="flex items-start gap-4 bg-blue-900/30 p-6 rounded-2xl border border-blue-500/30">
+                  <Info className="w-8 h-8 text-blue-400 flex-shrink-0 mt-1" />
+                  <div>
+                    <h3 className="text-2xl font-bold text-white mb-2">Bức tranh bí ẩn: LỄ HỘI PHÁO HOA</h3>
+                    <p className="mb-4">
+                      Bạn có biết? Màu sắc rực rỡ của pháo hoa chính là ứng dụng tuyệt vời từ phản ứng cháy của các <strong>Hợp chất kim loại kiềm (Nhóm IA)</strong> và kiềm thổ!
+                    </p>
+                    <ul className="list-disc list-inside space-y-2 text-blue-100 ml-2">
+                      <li><strong className="text-yellow-300">Muối Natri (Na):</strong> Tạo ra ngọn lửa màu VÀNG rực rỡ.</li>
+                      <li><strong className="text-purple-300">Muối Kali (K):</strong> Điển hình là <code className="bg-black/30 px-2 py-1 rounded">KNO₃</code> (Diêm tiêu) không chỉ tạo ngọn lửa TÍM mà còn là chất oxi hóa cốt lõi trong thuốc súng đen giúp pháo nổ tung.</li>
+                      <li><strong className="text-red-400">Muối Liti (Li):</strong> Cung cấp sắc ĐỎ TÍA tuyệt đẹp.</li>
+                    </ul>
+                    <p className="mt-5 font-semibold text-xl text-green-400">
+                      Chúng ta sẽ cùng tìm hiểu kĩ hơn về các hợp chất quan trọng này trong bài học hôm nay nhé!
+                    </p>
+                  </div>
+                </div>
+                
+                <div className="mt-8 flex justify-center">
+                   <button 
+                    onClick={() => {
+                      setUnlockedPieces([]);
+                      setGameState('start');
+                    }}
+                    className="px-8 py-3 bg-white/10 hover:bg-white/20 border border-white/30 rounded-full font-bold transition-all"
+                   >
+                     Chơi lại từ đầu
+                   </button>
+                </div>
+              </div>
+
+           </div>
+        </div>
+      )}
+
+      {/* --- MODAL CÂU HỎI --- */}
+      {activeQuestionId !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className={`relative w-full max-w-3xl bg-slate-800 border-2 rounded-2xl shadow-2xl overflow-hidden transition-transform duration-300 ${isWrongState ? 'border-red-500 animate-[shake_0.5s_ease-in-out]' : 'border-indigo-500/50 scale-100'}`}>
+            
+            {/* Header Modal */}
+            <div className="bg-gradient-to-r from-indigo-900 to-slate-800 p-6 flex justify-between items-center border-b border-white/10">
+              <h3 className="text-2xl font-bold text-yellow-400 flex items-center gap-2">
+                Câu hỏi mảnh ghép {activeQuestionId + 1}
+              </h3>
+              
+              {/* Đồng hồ đếm ngược */}
+              <div className={`flex items-center gap-2 px-5 py-2 rounded-full border-2 font-bold text-xl transition-colors ${timeLeft <= 5 ? 'border-red-500 text-red-400 animate-pulse bg-red-500/10' : 'border-blue-400 text-blue-300 bg-blue-900/30'}`}>
+                <Timer className="w-6 h-6" />
+                00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+              </div>
+
+              <button 
+                onClick={() => setActiveQuestionId(null)}
+                className="p-2 bg-white/5 hover:bg-white/10 rounded-full transition-colors"
+              >
+                <X className="w-6 h-6 text-gray-400" />
+              </button>
+            </div>
+            
+            {/* Thanh tiến trình mini thời gian */}
+            <div className="w-full h-1.5 bg-slate-700">
+              <div 
+                className={`h-full transition-all duration-1000 linear ${timeLeft <= 5 ? 'bg-red-500' : 'bg-blue-500'}`}
+                style={{ width: `${(timeLeft / 15) * 100}%` }}
+              ></div>
+            </div>
+
+            {/* Nội dung câu hỏi */}
+            <div className="p-6 md:p-8">
+              <p className="text-xl md:text-2xl font-medium text-white mb-8 leading-relaxed">
+                {QUESTIONS[activeQuestionId].question}
+              </p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {QUESTIONS[activeQuestionId].options.map((option, idx) => {
+                  let btnStateClass = "bg-slate-700/50 hover:bg-indigo-600 border-slate-600 hover:border-indigo-400 text-gray-200 hover:text-white"; // Default
+                  
+                  if (selectedAnswer !== null) {
+                    if (idx === QUESTIONS[activeQuestionId].correctAnswer) {
+                      btnStateClass = "bg-green-600 border-green-400 text-white shadow-[0_0_20px_rgba(74,222,128,0.5)]"; // Đúng
+                    } else if (idx === selectedAnswer) {
+                      btnStateClass = "bg-red-600 border-red-400 text-white"; // Sai
+                    } else {
+                      btnStateClass = "bg-slate-800 border-slate-700 opacity-50"; // Các nút khác bị mờ
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => handleAnswerClick(idx)}
+                      disabled={selectedAnswer !== null}
+                      className={`relative p-5 text-left rounded-xl border-2 transition-all duration-300 font-medium text-lg flex items-center ${btnStateClass}`}
+                    >
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/30 flex items-center justify-center font-bold font-mono">
+                        {String.fromCharCode(65 + idx)} {/* A, B, C, D */}
+                      </div>
+                      <span className="ml-10">{option}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            
+            {/* Thanh tiến trình mini thời gian nếu muốn (ẩn ở bản này để học sinh suy nghĩ) */}
+          </div>
+        </div>
+      )}
+
+      {/* Tailwind Keyframes for Shake */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes shake {
+          0%, 100% { transform: translateX(0); }
+          20%, 60% { transform: translateX(-10px); }
+          40%, 80% { transform: translateX(10px); }
+        }
+      `}} />
+    </div>
+  );
+}
